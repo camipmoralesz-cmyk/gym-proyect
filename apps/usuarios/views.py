@@ -1,7 +1,7 @@
 from datetime import date
 
 from django.contrib import messages
-from django.contrib.auth import login, logout
+from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.models import User
 from django.db import transaction
@@ -12,12 +12,69 @@ from django.views.decorators.http import require_POST
 from .forms import RegistroForm, UsuarioAdminForm, UsuarioEditarForm
 from .models import Perfil, Cliente, Administrador
 
+MAX_INTENTOS_FALLIDOS = 3
+
 
 def es_staff(user):
     return user.is_staff
 
 
-# ---------- Login lo hace LoginView de Django (ver urls.py) ----------
+def login_view(request):
+    """Ingreso gestionado por la aplicación con bloqueo tras 3 intentos fallidos."""
+    if request.user.is_authenticated:
+        return redirect('usuarios:gestion_usuarios' if request.user.is_staff else 'usuarios:perfil')
+
+    intentos_sesion = request.session.get('intentos_fallidos', {})
+    username_ingresado = ''
+
+    if request.method == 'POST':
+        username_ingresado = request.POST.get('username', '').strip().lower()
+        password = request.POST.get('password', '')
+
+        usuario_obj = User.objects.filter(username__iexact=username_ingresado).first()
+
+        if usuario_obj and not usuario_obj.is_active:
+            messages.error(
+                request,
+                'Esta cuenta se encuentra bloqueada o desactivada. Contacta al administrador.'
+            )
+            return render(request, 'usuarios/login.html', {'username': username_ingresado})
+
+        user = authenticate(request, username=username_ingresado, password=password)
+
+        if user is not None:
+            intentos_sesion.pop(username_ingresado, None)
+            request.session['intentos_fallidos'] = intentos_sesion
+            login(request, user)
+            messages.success(request, f'¡Bienvenido/a, {user.get_full_name() or user.username}!')
+            return redirect('usuarios:gestion_usuarios' if user.is_staff else 'usuarios:perfil')
+
+        # Credenciales inválidas: sumar intento fallido
+        intentos_actuales = intentos_sesion.get(username_ingresado, 0) + 1
+        intentos_sesion[username_ingresado] = intentos_actuales
+        request.session['intentos_fallidos'] = intentos_sesion
+
+        if usuario_obj and intentos_actuales >= MAX_INTENTOS_FALLIDOS:
+            with transaction.atomic():
+                usuario_obj.is_active = False
+                usuario_obj.save(update_fields=['is_active'])
+                cliente = Cliente.objects.filter(idUsuario=usuario_obj).first()
+                if cliente:
+                    cliente.estado = 'desactivado'
+                    cliente.save(update_fields=['estado'])
+            messages.error(
+                request,
+                'Se alcanzó el límite de 3 intentos fallidos. La cuenta ha sido bloqueada.'
+            )
+        else:
+            restantes = max(0, MAX_INTENTOS_FALLIDOS - intentos_actuales)
+            messages.error(
+                request,
+                f'Credenciales incorrectas. Te quedan {restantes} intento(s) antes de bloquear la cuenta.'
+            )
+
+    return render(request, 'usuarios/login.html', {'username': username_ingresado})
+
 
 def logout_view(request):
     logout(request)
@@ -29,22 +86,18 @@ def registro_view(request):
     if request.method == 'POST' and form.is_valid():
         with transaction.atomic():
             user = form.save()
-            Cliente.objects.create(idUsuario=user)   # quien se registra es cliente
+            Cliente.objects.create(idUsuario=user)
         login(request, user)
         messages.success(request, '¡Cuenta creada!')
         return redirect('usuarios:perfil')
-    return render(request, 'usuarios/registro.html', {'form': form})  # tu template actual
+    return render(request, 'usuarios/registro.html', {'form': form})
 
 
 @login_required
 def perfil_view(request):
-    # En el template usa {{ user.get_full_name }}, {{ user.email }}, {{ user.perfil.rut }}
     return render(request, 'usuarios/perfil.html')
 
 
-# ============================================================
-# HITO 1 + 2: lista + buscador de CLIENTES
-# ============================================================
 @login_required
 @user_passes_test(es_staff, login_url='usuarios:login')
 def gestion_usuarios_view(request):
@@ -61,9 +114,6 @@ def gestion_usuarios_view(request):
                   {'usuarios': usuarios, 'q': q, 'hoy': date.today()})
 
 
-# ============================================================
-# HITO 3: crear
-# ============================================================
 @login_required
 @user_passes_test(es_staff, login_url='usuarios:login')
 def crear_usuario_view(request):
@@ -72,7 +122,7 @@ def crear_usuario_view(request):
         with transaction.atomic():
             user = form.save()
             if form.cleaned_data['rol'] == 'administrador':
-                user.is_staff = True          # esto le da acceso a la gestión
+                user.is_staff = True
                 user.save()
                 Administrador.objects.create(
                     idUsuario=user, nivelPermiso=form.cleaned_data['nivelPermiso'])
@@ -85,15 +135,12 @@ def crear_usuario_view(request):
     return render(request, 'usuarios/usuario_form.html', {'form': form})
 
 
-# ============================================================
-# HITO 4: editar (patrón figura_editar)
-# ============================================================
 @login_required
 @user_passes_test(es_staff, login_url='usuarios:login')
 def editar_usuario_view(request, id):
     usuario = get_object_or_404(User, pk=id)
     admin = Administrador.objects.filter(idUsuario=usuario).first()
-    cliente = Cliente.objects.filter(idUsuario=usuario).first()   # NUEVO
+    cliente = Cliente.objects.filter(idUsuario=usuario).first()
     perfil = getattr(usuario, 'perfil', None)
 
     if request.method == 'POST':
@@ -109,7 +156,7 @@ def editar_usuario_view(request, id):
                 if admin:
                     admin.nivelPermiso = form.cleaned_data['nivelPermiso']
                     admin.save()
-                if cliente:   # NUEVO: guarda la fecha de membresía
+                if cliente:
                     cliente.fechaVencimientoMembrecia = form.cleaned_data['fechaVencimientoMembrecia']
                     cliente.save()
             messages.success(request, f"Usuario '{user.get_full_name()}' actualizado.")
@@ -126,9 +173,6 @@ def editar_usuario_view(request, id):
         'titulo_accion': 'Editar Usuario', 'boton_texto': 'Actualizar'})
 
 
-# ============================================================
-# HITO 5a: eliminar con confirmación (figura_eliminar)
-# ============================================================
 @login_required
 @user_passes_test(es_staff, login_url='usuarios:login')
 def eliminar_usuario_view(request, id):
@@ -140,17 +184,13 @@ def eliminar_usuario_view(request, id):
 
     if request.method == 'POST':
         nombre = usuario.get_full_name()
-        usuario.delete()       # CASCADE borra Perfil, Cliente/Administrador y datos hijos
+        usuario.delete()
         messages.success(request, f"Usuario '{nombre}' eliminado.")
         return redirect('usuarios:gestion_usuarios')
 
     return render(request, 'usuarios/usuario_confirmar_eliminar.html', {'usuario': usuario})
 
 
-# ============================================================
-# HITO 5b: activar / desactivar cliente (baja lógica)
-# is_active es un campo propio de Django: si es False, no puede iniciar sesión.
-# ============================================================
 @login_required
 @user_passes_test(es_staff, login_url='usuarios:login')
 @require_POST

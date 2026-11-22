@@ -7,7 +7,7 @@
          method="get": no necesita csrf_token. value="{{ q }}" conserva el texto. -->
     <form method="get" class="d-flex gap-2 mb-3">
         <input type="text" name="q" value="{{ q }}" class="form-control"
-               placeholder="Buscar cliente por RUT, nombre o correo...">   <!-- AJUSTAR: placeholder -->
+               placeholder="Buscar cliente por RUT, nombre o correo...">
         <button type="submit" class="btn btn-warning-retro">
             <i class="bi bi-search"></i>
         </button>
@@ -19,7 +19,6 @@
             <h2 class="fw-bold text-body mb-1">Gestión de Usuarios</h2>
             <p class="text-secondary small mb-0">Administración, control de roles y membresías de la plataforma</p>
         </div>
-        <!-- AJUSTAR: el name 'crear_usuario' es el de urls.py -->
         <a href="{% url 'usuarios:crear_usuario' %}" class="btn btn-warning-retro fw-semibold">
             <i class="bi bi-plus-lg me-1"></i> Registrar Nuevo Usuario
         </a>
@@ -43,21 +42,21 @@
                     {% for u in usuarios %}
                     <tr>
                         <td>
-                            <i class="bi bi-person-circle fs-4 me-2"></i>{{ u.get_full_name }}
-                            <!-- AJUSTAR: el teléfono se ve debajo del nombre -->
+                            <!-- CAMBIADO: muestra username si no tiene nombre/apellido -->
+                            <i class="bi bi-person-circle fs-4 me-2"></i>{{ u.get_full_name|default:u.username }}
                             <small class="text-secondary d-block ms-4 ps-2">{{ u.perfil.telefono|default:"" }}</small>
                         </td>
                         <td>{{ u.perfil.rut|default:"—" }}</td>
                         <td>{{ u.email }}</td>
 
-                        <!-- Rol + estado (baja lógica) -->
+                        <!-- CAMBIADO: reconoce is_staff / is_superuser como Administrador -->
                         <td>
                             {% if u.cliente %}
                                 <span class="badge bg-primary">Cliente</span>
                                 {% if u.cliente.estado == 'desactivado' %}
                                     <span class="badge bg-secondary">{{ u.cliente.get_estado_display }}</span>
                                 {% endif %}
-                            {% elif u.administrador %}
+                            {% elif u.administrador or u.is_staff or u.is_superuser %}
                                 <span class="badge" style="background:#6f42c1;">Administrador</span>
                             {% else %}
                                 <span class="badge bg-secondary">Sin rol</span>
@@ -83,13 +82,12 @@
 
                         <!-- ===== ACCIONES: editar / activar-desactivar / eliminar ===== -->
                         <td class="text-nowrap">
-                            <a href="{% url 'usuarios:editar_usuario' u.pk%}"
+                            <a href="{% url 'usuarios:editar_usuario' u.pk %}"
                                class="text-warning me-2" title="Editar">
                                 <i class="bi bi-pencil-square"></i>
                             </a>
 
                             {% if u.cliente %}
-                            <!-- Es POST, por eso lleva csrf_token. Solo clientes. -->
                             <form method="post" action="{% url 'usuarios:cambiar_estado' u.pk %}" class="d-inline">
                                 {% csrf_token %}
                                 <button type="submit" class="btn btn-link p-0 me-2 text-warning"

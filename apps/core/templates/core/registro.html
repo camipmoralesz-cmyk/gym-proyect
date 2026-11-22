@@ -32,12 +32,15 @@
                 <h4 class="fw-bold text-light">Registro de Cliente</h4>
             </div>
 
-            <!-- MENSAJES DE ERROR / NOTIFICACIONES DE DJANGO -->
+            <!-- CAMBIADO: alertas de error con letras rojas brillantes (#ff6b7a) -->
             {% if messages %}
                 {% for message in messages %}
-                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
-                        {{ message }}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    <div class="alert alert-dismissible fade show py-2 px-3"
+                         style="background-color: rgba(220, 53, 69, 0.16); border: 1px solid #dc3545; color: #ff6b7a;"
+                         role="alert">
+                        <i class="bi bi-exclamation-circle-fill me-1"></i>
+                        <span class="fw-medium small">{{ message }}</span>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
                     </div>
                 {% endfor %}
             {% endif %}
@@ -50,7 +53,19 @@
                     <label class="form-label text-secondary small">Nombre de usuario</label>
                     <div class="input-group">
                         <span class="input-group-text bg-dark border-secondary text-secondary"><i class="bi bi-person"></i></span>
-                        <input type="text" name="username" class="form-control bg-dark text-light border-secondary" placeholder="Elige un nombre de usuario" required>
+                        <input type="text" name="username" value="{{ username_prev|default:'' }}" class="form-control bg-dark text-light border-secondary" placeholder="Elige un nombre de usuario" required>
+                    </div>
+                </div>
+
+                <!-- AGREGADO: campos de Nombre y Apellido para que aparezcan en la tabla -->
+                <div class="row g-2 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label text-secondary small">Nombre</label>
+                        <input type="text" name="first_name" value="{{ first_name_prev|default:'' }}" class="form-control bg-dark text-light border-secondary" placeholder="Ej: Sofía" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label text-secondary small">Apellido</label>
+                        <input type="text" name="last_name" value="{{ last_name_prev|default:'' }}" class="form-control bg-dark text-light border-secondary" placeholder="Ej: Rojas" required>
                     </div>
                 </div>
 
@@ -58,7 +73,19 @@
                     <label class="form-label text-secondary small">Correo electrónico</label>
                     <div class="input-group">
                         <span class="input-group-text bg-dark border-secondary text-secondary"><i class="bi bi-envelope"></i></span>
-                        <input type="email" name="email" class="form-control bg-dark text-light border-secondary" placeholder="correo@ejemplo.com" required>
+                        <input type="email" name="email" value="{{ email_prev|default:'' }}" class="form-control bg-dark text-light border-secondary" placeholder="correo@ejemplo.com" required>
+                    </div>
+                </div>
+
+                <!-- AGREGADO: campos opcionales de RUT y Teléfono -->
+                <div class="row g-2 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label text-secondary small">RUT</label>
+                        <input type="text" name="rut" value="{{ rut_prev|default:'' }}" class="form-control bg-dark text-light border-secondary" placeholder="11111111-1">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label text-secondary small">Teléfono</label>
+                        <input type="text" name="telefono" value="{{ telefono_prev|default:'' }}" class="form-control bg-dark text-light border-secondary" placeholder="9 8765 4321">
                     </div>
                 </div>
 
@@ -67,6 +94,9 @@
                     <div class="input-group">
                         <span class="input-group-text bg-dark border-secondary text-secondary"><i class="bi bi-key"></i></span>
                         <input type="password" name="password1" class="form-control bg-dark text-light border-secondary" placeholder="••••••••" required>
+                    </div>
+                    <div class="form-text text-secondary small">
+                        Mínimo 8 caracteres, con mayúsculas, minúsculas, números y símbolos.
                     </div>
                 </div>
 
@@ -83,6 +113,7 @@
             
             <div class="text-center mt-4 pt-3 border-top border-secondary">
                 <span class="text-secondary small">¿Ya tienes una cuenta? </span>
+                <!-- CAMBIADO: apunta a core:login -->
                 <a href="{% url 'core:login' %}" class="text-decoration-none text-warning small fw-bold">Inicia sesión aquí</a>
             </div>
         </div>
