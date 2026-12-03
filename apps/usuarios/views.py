@@ -12,6 +12,11 @@ from django.views.decorators.http import require_POST
 from .forms import RegistroForm, UsuarioAdminForm, UsuarioEditarForm
 from .models import Perfil, Cliente, Administrador
 
+# --- ESQUELETO BASE API (para implementar CRUD con DRF) ---
+from rest_framework import status
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+
 MAX_INTENTOS_FALLIDOS = 3
 
 
@@ -202,3 +207,7 @@ def cambiar_estado_cliente_view(request, id):
     cliente.idUsuario.save()
     messages.success(request, f"Cliente '{cliente.idUsuario.get_full_name()}': {cliente.get_estado_display()}.")
     return redirect('usuarios:gestion_usuarios')
+
+#-------------------------------
+# AGREGAR AQUI EL CRUD
+#-------------------------------

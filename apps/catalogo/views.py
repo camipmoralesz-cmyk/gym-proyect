@@ -11,6 +11,11 @@ from .models import Maquina
 # Herramientas del sistema para el almacenamiento y gestión de archivos
 from django.core.files.storage import FileSystemStorage
 
+# --- ESQUELETO BASE API (para implementar CRUD con DRF) ---
+from rest_framework import status
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+
 #-------------------------------
 # LISTA DE TODAS LAS MAQUINAS (ADMIN)
 #-------------------------------
@@ -122,3 +127,7 @@ def eliminar_maquina(request, pk):
             return redirect('catalogo:gestion_maquinas')
             
     return redirect('catalogo:gestion_maquinas')
+
+#-------------------------------
+# AGREGAR AQUI EL CRUD
+#-------------------------------

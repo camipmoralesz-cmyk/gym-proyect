@@ -4,6 +4,11 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth import authenticate
 from .models import Horario, Reserva
 
+# --- ESQUELETO BASE API (para implementar CRUD con DRF) ---
+from rest_framework import status
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+
 
 #-------------------------------
 # PANTALLA PRINCIPAL (ADMIN - LISTA DE HORARIOS)
@@ -218,3 +223,7 @@ def realizar_reserva(request, bloque_id):
         bloque_horario=bloque_id
     )
     return redirect('registro_horas:horarios')
+
+#-------------------------------
+# AGREGAR AQUI EL CRUD
+#-------------------------------
