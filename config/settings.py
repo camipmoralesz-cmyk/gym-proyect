@@ -10,14 +10,11 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 import os
-import pymysql
-from dotenv import load_dotenv
-
 from pathlib import Path
 import pymysql
 from dotenv import load_dotenv
 
-#AGREGADO PARA FUNCIONALIDAD DE LA BASE DE DATOS
+# AGREGADO PARA FUNCIONALIDAD DE LA BASE DE DATOS
 load_dotenv()
 pymysql.install_as_MySQLdb()
 
@@ -29,12 +26,15 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-ibc51pu41gpratecoom!las0t7g!l@hy2tjjroz_%(=$)#k=^h'
+SECRET_KEY = os.getenv('SECRET_KEY', '')
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / '.env')
+
+ALLOWED_HOSTS = ['*']
 
 
 # Application definition
@@ -49,7 +49,7 @@ INSTALLED_APPS = [
     'apps.usuarios',
     'apps.core',
     'apps.registro_horas',
-    'apps.catalogo'
+    'apps.catalogo',
 ]
 
 MIDDLEWARE = [
@@ -84,18 +84,18 @@ WSGI_APPLICATION = 'config.wsgi.application'
 
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
- #CONFIGURACION DE LA BASE DE DATOS
-#Control z despues de provar que sirve la pagina
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.mysql',
-        'NAME': os.getenv('DB_NAME', 'dbgym'),
-        'USER': os.getenv('DB_USER', 'root'),
-        'PASSWORD': os.getenv('DB_PASSWORD', ''),
-        'HOST': os.getenv('DB_HOST', '127.0.0.1'),  # '127.0.0.1' o 'localhost' evita que HOST sea None
-        'PORT': os.getenv('DB_PORT', '3306'),
+        'NAME': os.getenv('MYSQL_DATABASE', ''),
+        'USER': os.getenv('MYSQL_USER', ''),
+        'PASSWORD': os.getenv('MYSQL_PASSWORD', ''),
+        'HOST': os.getenv('MYSQL_HOST', ''),
+        'PORT': os.getenv('MYSQL_PORT', '3306'),
     }
 }
+
+
 # Password validation
 # https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators
 
@@ -119,8 +119,7 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/6.1/topics/i18n/
 
-#Cambio de idioma y zona horaria
-LANGUAGE_CODE = 'es-cl'
+LANGUAGE_CODE = 'es-es'
 
 TIME_ZONE = 'America/Santiago'
 
@@ -131,8 +130,6 @@ USE_TZ = True
 
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
-
-
 
 STATIC_URL = 'static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
@@ -145,7 +142,6 @@ MEDIA_ROOT = BASE_DIR / 'media'
 LOGIN_URL = 'usuarios:login'
 LOGIN_REDIRECT_URL = 'usuarios:gestion_usuarios'
 LOGOUT_REDIRECT_URL = 'usuarios:login'
-
 
 
 # Email

@@ -1,0 +1,25 @@
+{% extends "admin/index.html" %}
+{% load i18n %}
+
+{% block content_title %}
+<div style="
+    background: linear-gradient(135deg, #1e1f26 0%, #2d3142 100%);
+    color: #ffffff;
+    border-left: 5px solid #f59e0b;
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+">
+    <div style="font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: #fbbf24; font-weight: 700; margin-bottom: 6px;">
+        Panel Administrativo · Fitness Retro Chillán
+    </div>
+    <h1 style="margin: 0 0 8px 0; font-size: 22px; font-weight: 700; color: #ffffff;">
+        Bienvenido/a al panel administrativo de Fitness Retro Chillán
+    </h1>
+    <p style="margin: 0; font-size: 14px; color: #e5e7eb; line-height: 1.5;">
+        Desde este espacio centralizado puedes gestionar usuarios, perfiles y estados de membresía,
+        administrar las máquinas del catálogo y supervisar los horarios y reservas del gimnasio.
+    </p>
+</div>
+{% endblock %}
