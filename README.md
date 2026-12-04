@@ -13,9 +13,9 @@
 ## Propósito de la Sesión ("request.session"): Planificador de horarios y gestión de cupos/reservas activas de los clientes en tiempo real.
 
 # Integrantes del Equipo
-## Camila Morales 
-## Jessica Pacheco
-## Marian Paraguan
+## Camila Morales 20936592-8
+## Jessica Pacheco 22257401-3
+## Marian Paraguan 28096737-8
 
 # Guía de Instalación y Configuración Paso a Paso
 
