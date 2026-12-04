@@ -11,4 +11,7 @@ urlpatterns = [
     # Ruta para el catálogo del cliente
     path('', views.catalogo_maquinas_view, name='catalogo_maquinas'),
     path('gestion/eliminar/<int:pk>/', views.eliminar_maquina, name='eliminar_maquina'),
+
+    path('api/maquinas/', views.api_maquinas_lista_crear, name='api_maquinas_lista_crear'),
+    path('api/maquinas/<int:id>/', views.api_maquina_detalle, name='api_maquina_detalle'),
 ]

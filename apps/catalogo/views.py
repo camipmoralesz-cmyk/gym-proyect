@@ -7,9 +7,16 @@ from django.contrib.auth import authenticate
 
 # Modelos propios de tu aplicación (en este caso, el modelo de máquinas)
 from .models import Maquina
+from .serializers import MaquinaSerializer
 
 # Herramientas del sistema para el almacenamiento y gestión de archivos
 from django.core.files.storage import FileSystemStorage
+
+# --- ESQUELETO BASE API (para implementar CRUD con DRF) ---
+from rest_framework import status
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
 
 #-------------------------------
 # LISTA DE TODAS LAS MAQUINAS (ADMIN)
@@ -25,7 +32,7 @@ def lista_maquinas_admin(request):
 #-------------------------------
 # CREAR MAQUINA NUEVA
 #-------------------------------
-@login_required(login_url='login')
+@login_required(login_url='usuarios:login')
 def crear_maquina(request):
     if request.method == 'POST':
         nombre = request.POST.get('nombre')
@@ -73,7 +80,7 @@ def catalogo_maquinas_view(request):
 #-------------------------------
 # EDITAR MAQUINA
 #-------------------------------
-@login_required(login_url='login')
+@login_required(login_url='usuarios:login')
 def editar_maquina(request, pk):
     maquina = get_object_or_404(Maquina, pk=pk)
     
@@ -105,7 +112,7 @@ def editar_maquina(request, pk):
 #-------------------------------
 # ELIMINAR MAQUINA
 #-------------------------------
-@login_required(login_url='login')
+@login_required(login_url='usuarios:login')
 def eliminar_maquina(request, pk):
     maquina = get_object_or_404(Maquina, pk=pk)
     if request.method == 'POST':
@@ -122,3 +129,52 @@ def eliminar_maquina(request, pk):
             return redirect('catalogo:gestion_maquinas')
             
     return redirect('catalogo:gestion_maquinas')
+
+#-------------------------------
+# AGREGAR AQUI EL CRUD
+#-------------------------------
+
+@api_view(['GET', 'POST'])
+@permission_classes([IsAuthenticated])
+def api_maquinas_lista_crear(request):
+    if request.method == 'GET':
+        maquinas = Maquina.objects.all()
+        serializer = MaquinaSerializer(maquinas, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    if request.method == 'POST':
+        serializer = MaquinaSerializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+@api_view(['GET', 'PUT', 'PATCH', 'DELETE'])
+@permission_classes([IsAuthenticated])
+def api_maquina_detalle(request, id):
+    """
+    GET: Obtiene una máquina por su idMaquina.
+    PUT / PATCH: Actualiza total o parcialmente una máquina.
+    DELETE: Elimina una máquina por su idMaquina.
+    """
+    maquina = get_object_or_404(Maquina, idMaquina=id)
+
+    if request.method == 'GET':
+        serializer = MaquinaSerializer(maquina)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    if request.method in ['PUT', 'PATCH']:
+        partial = (request.method == 'PATCH')
+        serializer = MaquinaSerializer(maquina, data=request.data, partial=partial)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_200_OK)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    if request.method == 'DELETE':
+        maquina.delete()
+        return Response(
+            {'mensaje': 'Máquina eliminada correctamente.'},
+            status=status.HTTP_204_NO_CONTENT
+        )
