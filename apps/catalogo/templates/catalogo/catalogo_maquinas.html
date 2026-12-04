@@ -56,10 +56,15 @@
                             <h5 class="fw-bold text-warning mb-2">{{ maquina.nombre }}</h5>
                             <p class="text-secondary small mb-3">{{ maquina.descripcion }}</p>
                         </div>
-                        
-                        <button class="btn btn-outline-warning btn-sm w-100 fw-bold" style="font-size: 0.8rem;">
-                            <i class="bi bi-eye"></i> Ver Detalles / Guía de Uso
+                        <button type="button"
+                        class="btn btn-outline-warning btn-sm w-100 fw-bold"
+                        style="font-size: 0.8rem;"
+                        data-url="{% url 'catalogo:api_maquina_detalle' maquina.idMaquina %}"
+                        onclick="verDetalles(this.dataset.url)">
+                        <i class="bi bi-eye"></i> Ver Detalles / Guía de Uso
                         </button>
+                        
+
                     </div>
                 </div>
             </div>
@@ -71,4 +76,109 @@
         </div>
     </div>
 </div>
+<!-- Modal de detalles de la máquina -->
+<div class="modal fade" id="modalMaquina" tabindex="-1"
+     aria-labelledby="modalNombre" aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-dark text-light border-warning">
+
+            <!-- Encabezado -->
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title text-warning fw-bold">
+                    <i class="bi bi-cpu"></i>
+                    <span id="modalNombre"></span>
+                </h5>
+
+                <button type="button"
+                    class="btn-close btn-close-white"
+                    data-bs-dismiss="modal"
+                    aria-label="Cerrar">
+                </button>
+            </div>
+
+            <!-- Contenido -->
+            <div class="modal-body">
+
+                <p id="modalEstado" class="fw-bold"></p>
+
+                <h6 class="text-warning fw-bold">
+                    Descripción del equipo
+                </h6>
+
+                <p id="modalDescripcion"
+                   class="text-light"></p>
+
+                <h6 class="text-warning fw-bold">
+                    <i class="bi bi-book"></i>
+                    Instrucciones de uso
+                </h6>
+
+                <div class="bg-black border border-secondary rounded p-3">
+                    <p id="modalInstrucciones" class="mb-0"></p>
+                </div>
+
+            </div>
+
+            <!-- Pie de ventana -->
+            <div class="modal-footer border-secondary">
+                <button type="button"
+                    class="btn btn-warning fw-bold"
+                    data-bs-dismiss="modal">
+                    Cerrar
+                </button>
+            </div>
+
+        </div>
+    </div>
+</div>
+<script>
+async function verDetalles(url) {
+    try {
+        const respuesta = await fetch(url, {
+            method: 'GET',
+            credentials: 'same-origin'
+        });
+
+        if (!respuesta.ok) {
+            throw new Error('Error HTTP: ' + respuesta.status);
+        }
+
+        const maquina = await respuesta.json();
+
+        // Nombre de la máquina
+        document.getElementById('modalNombre').textContent =
+            maquina.nombre;
+
+        // Descripción
+        document.getElementById('modalDescripcion').textContent =
+            maquina.descripcion || 'Sin descripción registrada.';
+
+        // Instrucciones de uso
+        document.getElementById('modalInstrucciones').textContent =
+            maquina.instruccionesUso || 'Sin instrucciones registradas.';
+
+        // Estado de disponibilidad
+        const estado = document.getElementById('modalEstado');
+
+        if (maquina.estadoDisponible) {
+            estado.textContent = '✓ Disponible';
+            estado.className = 'text-success fw-bold';
+        } else {
+            estado.textContent = '⚠ En Mantención';
+            estado.className = 'text-danger fw-bold';
+        }
+
+        // Abrir modal de Bootstrap
+        const modal = bootstrap.Modal.getOrCreateInstance(
+            document.getElementById('modalMaquina')
+        );
+
+        modal.show();
+
+    } catch (error) {
+        alert(error.message);
+    }
+}
+</script>
 {% endblock %}

@@ -32,7 +32,7 @@ def lista_maquinas_admin(request):
 #-------------------------------
 # CREAR MAQUINA NUEVA
 #-------------------------------
-@login_required(login_url='login')
+@login_required(login_url='usuarios:login')
 def crear_maquina(request):
     if request.method == 'POST':
         nombre = request.POST.get('nombre')
@@ -80,7 +80,7 @@ def catalogo_maquinas_view(request):
 #-------------------------------
 # EDITAR MAQUINA
 #-------------------------------
-@login_required(login_url='login')
+@login_required(login_url='usuarios:login')
 def editar_maquina(request, pk):
     maquina = get_object_or_404(Maquina, pk=pk)
     
@@ -112,7 +112,7 @@ def editar_maquina(request, pk):
 #-------------------------------
 # ELIMINAR MAQUINA
 #-------------------------------
-@login_required(login_url='login')
+@login_required(login_url='usuarios:login')
 def eliminar_maquina(request, pk):
     maquina = get_object_or_404(Maquina, pk=pk)
     if request.method == 'POST':
